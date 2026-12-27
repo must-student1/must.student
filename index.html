@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дүнгийн мэдээлэл — Улирлын дүнгийн хуудас</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .grade-table {
+      border-collapse: collapse;
+      min-width: 860px;
+      width: 100%;
+    }
+    .grade-table td.course-name {
+      white-space: normal;
+      min-width: 125px;
+      max-width: 165px;
+      line-height: 1.35;
+      text-align: left;
+    }
+    .grade-table th,
+    .grade-table td {
+      border: 1px solid #eef0f3;
+      padding: 12px 14px;
+      text-align: center;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    .grade-table th {
+      background-color: #ffffff;
+      color: #1e293b;
+      font-weight: 600;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+    .grade-table td.left-align {
+      text-align: left;
+    }
+    .grade-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      background-color: #ffffff;
+      z-index: 2;
+      box-shadow: 2px 0 6px -3px rgba(15, 23, 42, 0.08);
+    }
+    .grade-table tbody tr:hover .sticky-col {
+      background-color: #f8fafc;
+    }
+    .gpa-value {
+      color: #e11d48;
+      font-weight: 700;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
+      border: 1px solid #f1f5f9;
+    }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- Top Bar (Generic, no school name or logo) -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button id="menuBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition" aria-label="Цэс">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div>
+          <p class="text-sm font-semibold text-slate-800 leading-tight">Оюутны портал</p>
+          <p class="text-[11px] text-slate-400 leading-tight">Дүнгийн хуудас (Загвар)</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="notifyBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition relative" aria-label="Мэдэгдэл">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+        </button>
+        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 text-xs font-semibold">
+          ОЮ
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-3 py-4 space-y-4">
+
+    <!-- Page Heading -->
+    <div class="px-1">
+      <h1 class="text-base font-bold text-slate-800">Дүнгийн мэдээлэл</h1>
+      <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        2026-2027 оны хичээлийн жилийн 1-р улирал
+      </p>
+    </div>
+
+    <!-- Summary Card -->
+    <section class="card p-4 space-y-3">
+      <h2 class="text-sm font-semibold text-slate-700">Төгсөх дүнгийн хангалт (Таны суралцаж буй улирлын байдал)</h2>
+
+      <div class="border border-slate-100 rounded-lg py-3.5 px-4 text-center">
+        <p class="text-xs font-medium text-slate-600">Тооцох нийт кредит</p>
+        <p class="text-sm mt-1">
+          <span class="font-bold text-rose-600" id="summaryCountedKr">13 кр</span>
+          <span class="text-slate-500"> / Нийт 16 кр</span>
+        </p>
+      </div>
+
+      <div class="border border-slate-100 rounded-lg py-3.5 px-4 text-center">
+        <p class="text-xs font-medium text-slate-600">1-р улирлын үнэлгээний голч</p>
+        <p class="text-sm mt-1">
+          <span class="font-bold text-rose-600" id="summaryGpa">1.63</span>
+          <span class="text-slate-500"> (E үнэлгээг тооцоогүй)</span>
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between pt-1 px-1">
+        <span class="text-[11px] text-slate-500">G.DDE307 үнэлгээний горим:</span>
+        <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-[11px]">
+          <button id="modeScreenshot" type="button" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-sm transition">
+            B- (2.7)
+          </button>
+          <button id="modeStandard" type="button" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition">
+            C+ (2.4)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chart Card -->
+    <section class="card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-700">Үнэлгээний голч дүн</h2>
+        <span class="text-[11px] text-slate-400">Улирлаар</span>
+      </div>
+      <div class="bg-[#111318] rounded-lg p-3">
+        <p class="text-center text-xs font-medium text-slate-200 mb-2">Үнэлгээний голч дүн</p>
+        <div class="relative h-56">
+          <canvas id="gpaChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Print / Action Card -->
+    <section class="card p-4">
+      <h2 class="text-sm font-semibold text-slate-700 mb-3">Дүнгийн хуудас хэвлэх</h2>
+      <div class="flex items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input type="radio" name="langOpt" value="mn" checked class="accent-blue-600" />
+          Монгол хэлээр
+        </label>
+        <label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
+          <input type="radio" name="langOpt" value="en" class="accent-blue-600" />
+          Англи хэлээр
+        </label>
+        <button id="printBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Хэвлэх
+        </button>
+      </div>
+    </section>
+
+    <!-- Email Card -->
+    <section class="card p-4">
+      <h2 class="text-sm font-semibold text-slate-700 mb-3">Е-мэйл хаягаар илгээх</h2>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-slate-500 shrink-0">Е-мэйл хаяг:</span>
+        <input id="emailInput" type="email" value="example@email.com" class="flex-1 min-w-0 px-3 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+        <button id="sendEmailBtn" type="button" class="px-3.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium shrink-0 transition">
+          Илгээх
+        </button>
+      </div>
+    </section>
+
+    <!-- Grade Details Table Card -->
+    <section class="card overflow-hidden">
+      <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Дүнгийн мэдээлэл</h2>
+          <p class="text-xs text-slate-400 mt-1">2026-2027 оны хичээлийн жил . 1-р улирал</p>
+        </div>
+        <div class="flex items-center gap-1 text-[11px] text-slate-400">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+          Гүйлгэж харах
+        </div>
+      </div>
+
+      <!-- Horizontally Scrollable Table -->
+      <div class="table-scroll px-0 pb-2">
+        <table class="grade-table" id="gradeTable">
+          <thead>
+            <tr>
+              <th class="sticky-col left-align" style="min-width: 98px;">Хич.Код</th>
+              <th class="left-align" style="min-width: 130px;">Хичээлийн нэр</th>
+              <th>Кредит</th>
+              <th>Б.Оноо</th>
+              <th>Шал.Оноо</th>
+              <th>Нийт<br />оноо</th>
+              <th>Үс.Үнэлгээ</th>
+              <th>Чан.оноо</th>
+              <th>Багш.код</th>
+              <th class="left-align">Багшийн нэр</th>
+            </tr>
+          </thead>
+          <tbody id="gradeTableBody"></tbody>
+          <tfoot>
+            <tr class="bg-slate-50/50">
+              <td colspan="2" class="sticky-col font-semibold text-slate-700 text-center">Нийт кредит</td>
+              <td class="font-bold text-rose-600" id="totalCreditsCell">16 кр</td>
+              <td colspan="2"></td>
+              <td class="font-semibold text-slate-700">Үн. голч</td>
+              <td class="gpa-value text-sm" id="footerGpaCell">1.63</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+        <span>Тооцоонд орсон кредит: <strong id="countedKrText" class="text-slate-700">13 кр</strong></span>
+        <span>Чанарын онооны нийлбэр: <strong id="totalPointsText" class="text-slate-700">21.2</strong></span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200">
+    <div class="max-w-lg mx-auto grid grid-cols-5 py-2 text-center">
+      <button type="button" data-nav="home" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-blue-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[10px] font-medium">Нүүр</span>
+      </button>
+      <button type="button" data-nav="student" class="nav-btn flex flex-col items-center gap-0.5 text-blue-600 transition">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v2h20v-2c0-3.3-6.7-5-10-5z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Оюутан</span>
+      </button>
+      <button type="button" data-nav="course" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-blue-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="text-[10px] font-medium">Хичээл</span>
+      </button>
+      <button type="button" data-nav="schedule" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-blue-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <span class="text-[10px] font-medium">Хуваарь</span>
+      </button>
+      <button type="button" data-nav="calendar" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-blue-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[10px] font-medium">Хуанли</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const baseCourses = [
+      {
+        code: 'G.DDE310',
+        name: 'Төслийн график, макет загварчлал',
+        credit: 3,
+        mid: 40,
+        exam: 24,
+        total: 64,
+        letter: 'D',
+        points: 1.0,
+        teacherCode: 'I.AA17',
+        teacherName: 'Ж.УЯНГА',
+        counted: true
+      },
+      {
+        code: 'G.DDE210',
+        name: 'Перспектив сүүдэр',
+        credit: 3,
+        mid: 38,
+        exam: 23,
+        total: 61,
+        letter: 'D-',
+        points: 0.7,
+        teacherCode: 'I.ID39',
+        teacherName: 'Б.ЭНХЖАРГАЛ',
+        counted: true
+      },
+      {
+        code: 'G.DDE307',
+        name: 'Интерьерийн физик орчин',
+        credit: 3,
+        mid: 51,
+        exam: 29,
+        total: 80,
+        letter: 'B-',
+        points: 2.7,
+        teacherCode: 'G.DD824',
+        teacherName: 'Д.СОЁЛМАА',
+        counted: true
+      },
+      {
+        code: 'G.DDE304',
+        name: 'Иргэний барилгын интерьер төлөвлөлт',
+        credit: 2,
+        mid: 51.6,
+        exam: 17.5,
+        total: 69.1,
+        letter: 'D+',
+        points: 1.3,
+        teacherCode: 'I.AA17',
+        teacherName: 'Ж.УЯНГА',
+        counted: true
+      },
+      {
+        code: 'G.DDE315',
+        name: 'Интерьерийн зураг төсөл боловсруулалтын технологи',
+        credit: 2,
+        mid: 56.2,
+        exam: 25,
+        total: 81.2,
+        letter: 'B-',
+        points: 2.7,
+        teacherCode: 'I.ID65',
+        teacherName: 'Б.ЦЭРЭНЧИМЭД',
+        counted: true
+      },
+      {
+        code: 'G.DDE351',
+        name: 'Интерьерийн төсөл II',
+        credit: 3,
+        mid: 35,
+        exam: null,
+        total: null,
+        letter: 'E',
+        points: null,
+        teacherCode: 'I.ID64',
+        teacherName: 'Э.ЦЭРЭНДОЛГОР',
+        counted: false
+      }
+    ];
+
+    let dde307Mode = 'screenshot'; // 'screenshot' (B-, 2.7) or 'standard' (C+, 2.4)
+    let gpaChart = null;
+
+    function formatNum(val) {
+      if (val === null || val === undefined) return '';
+      return Number.isInteger(val) ? String(val) : val.toFixed(1);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function computeState() {
+      const courses = baseCourses.map(c => {
+        if (c.code === 'G.DDE307') {
+          return dde307Mode === 'screenshot'
+            ? { ...c, letter: 'B-', points: 2.7 }
+            : { ...c, letter: 'C+', points: 2.4 };
+        }
+        return c;
+      });
+
+      const totalCredits = courses.reduce((sum, c) => sum + c.credit, 0);
+      const countedCredits = courses.filter(c => c.counted).reduce((sum, c) => sum + c.credit, 0);
+      const totalQualityPoints = courses
+        .filter(c => c.counted && c.points !== null)
+        .reduce((sum, c) => sum + c.credit * c.points, 0);
+
+      const gpa = countedCredits > 0 ? totalQualityPoints / countedCredits : 0;
+
+      return { courses, totalCredits, countedCredits, totalQualityPoints, gpa };
+    }
+
+    function renderTable() {
+      const { courses, totalCredits, countedCredits, totalQualityPoints, gpa } = computeState();
+      const tbody = document.getElementById('gradeTableBody');
+      tbody.innerHTML = '';
+
+      courses.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="sticky-col left-align font-semibold text-slate-800">${c.code}</td>
+          <td class="course-name text-slate-800">${c.name}</td>
+          <td class="text-slate-700">${c.credit} кр</td>
+          <td class="text-slate-700">${formatNum(c.mid)}</td>
+          <td class="text-slate-700">${formatNum(c.exam)}</td>
+          <td class="font-medium text-slate-800">${formatNum(c.total)}</td>
+          <td class="text-slate-900">${c.letter}</td>
+          <td class="text-slate-700">${c.points !== null ? c.points.toFixed(1) : ''}</td>
+          <td class="text-slate-600">${c.teacherCode}</td>
+          <td class="left-align text-slate-700 font-medium">${c.teacherName}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const gpaStr = gpa.toFixed(2);
+      document.getElementById('totalCreditsCell').textContent = `${totalCredits} кр`;
+      document.getElementById('footerGpaCell').textContent = gpaStr;
+      document.getElementById('summaryGpa').textContent = gpaStr;
+      document.getElementById('summaryCountedKr').textContent = `${countedCredits} кр`;
+      document.getElementById('countedKrText').textContent = `${countedCredits} кр`;
+      document.getElementById('totalPointsText').textContent = totalQualityPoints.toFixed(1);
+
+      updateChart(gpa);
+    }
+
+    function updateChart(currentGpa) {
+      const labels = [
+        '2022-2023.1', '2022-2023.2',
+        '2023-2024.1', '2023-2024.2',
+        '2024-2025.1', '2024-2025.2',
+        '2025-2026.1', '2025-2026.2',
+        '2026-2027.1'
+      ];
+      const dataValues = [3.1, 3.3, 0.7, 2.2, 1.0, 0.4, 0.0, 0.0, Number(currentGpa.toFixed(2))];
+
+      if (gpaChart) {
+        gpaChart.data.datasets[0].data = dataValues;
+        gpaChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById('gpaChart').getContext('2d');
+      gpaChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'GPA',
+            data: dataValues,
+            borderColor: '#ef4444',
+            backgroundColor: '#ef4444',
+            borderWidth: 2,
+            pointRadius: 4,
+            pointBackgroundColor: dataValues.map((v, i) => i === labels.length - 1 ? '#f43f5e' : (v >= 2.5 ? '#22c55e' : '#ef4444')),
+            tension: 0.15
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { color: '#94a3b8', boxWidth: 10, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#f1f5f9'
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 45, minRotation: 45 },
+              grid: { color: 'rgba(148,163,184,0.08)' }
+            },
+            y: {
+              min: 0,
+              max: 4,
+              ticks: { stepSize: 1, color: '#94a3b8', font: { size: 10 } },
+              grid: { color: 'rgba(148,163,184,0.12)' }
+            }
+          }
+        }
+      });
+    }
+
+    function setMode(mode) {
+      dde307Mode = mode;
+      const btnShot = document.getElementById('modeScreenshot');
+      const btnStd = document.getElementById('modeStandard');
+
+      if (mode === 'screenshot') {
+        btnShot.className = 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-sm transition';
+        btnStd.className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition';
+      } else {
+        btnStd.className = 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-sm transition';
+        btnShot.className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700 transition';
+      }
+      renderTable();
+    }
+
+    document.getElementById('modeScreenshot').addEventListener('click', () => setMode('screenshot'));
+    document.getElementById('modeStandard').addEventListener('click', () => setMode('standard'));
+
+    document.getElementById('printBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('sendEmailBtn').addEventListener('click', () => {
+      const email = document.getElementById('emailInput').value.trim();
+      if (!email) {
+        showToast('Е-мэйл хаягаа оруулна уу.');
+        return;
+      }
+      showToast(`Загвар горим: ${email} хаяг руу илгээх хүсэлт бүртгэгдлээ.`);
+    });
+
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      showToast('Загвар дүнгийн хуудас (сургуулийн логогүй)');
+    });
+
+    document.getElementById('notifyBtn').addEventListener('click', () => {
+      showToast('Шинэ мэдэгдэл байхгүй байна.');
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('text-blue-600');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-blue-600');
+        if (btn.dataset.nav === 'student') {
+          document.getElementById('gradeTable').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          showToast('Энэ хэсэг нь загвар хуудсанд идэвхгүй байна.');
+        }
+      });
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
